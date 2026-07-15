@@ -1,0 +1,287 @@
+<meta charset="UTF-8">
+<title>DMARCって何？</title>
+<style>
+  :root {
+    --bg: #eef0ec;
+    --surface: #ffffff;
+    --border: #d7dbd0;
+    --border-strong: #c1c7ba;
+    --text: #1b211d;
+    --text-muted: #5e6660;
+    --text-faint: #8b9289;
+    --accent: #2f6b52;
+    --accent-strong: #234f3d;
+    --accent-soft: #dbe8de;
+    --none-color: #2f6b8c;
+    --none-soft: #dbe6ec;
+    --quarantine-color: #a5701d;
+    --quarantine-soft: #f2e6d4;
+    --reject-color: #9e3b3b;
+    --reject-soft: #f2dcdc;
+    --shadow: 0 1px 2px rgba(27, 33, 29, 0.04), 0 8px 24px -12px rgba(27, 33, 29, 0.12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12160f; --surface: #1a201a; --border: #313a30; --border-strong: #454f42;
+      --text: #e8ece4; --text-muted: #9ba396; --text-faint: #6d766a;
+      --accent: #6fae8b; --accent-strong: #8bc3a4; --accent-soft: #23352a;
+      --none-color: #7fb0cc; --none-soft: #1f2c33;
+      --quarantine-color: #d9a05a; --quarantine-soft: #34281c;
+      --reject-color: #d97a7a; --reject-soft: #33201f;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px -12px rgba(0,0,0,0.5);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12160f; --surface: #1a201a; --border: #313a30; --border-strong: #454f42;
+    --text: #e8ece4; --text-muted: #9ba396; --text-faint: #6d766a;
+    --accent: #6fae8b; --accent-strong: #8bc3a4; --accent-soft: #23352a;
+    --none-color: #7fb0cc; --none-soft: #1f2c33;
+    --quarantine-color: #d9a05a; --quarantine-soft: #34281c;
+    --reject-color: #d97a7a; --reject-soft: #33201f;
+  }
+  :root[data-theme="light"] {
+    --bg: #eef0ec; --surface: #ffffff; --border: #d7dbd0; --border-strong: #c1c7ba;
+    --text: #1b211d; --text-muted: #5e6660; --text-faint: #8b9289;
+    --accent: #2f6b52; --accent-strong: #234f3d; --accent-soft: #dbe8de;
+    --none-color: #2f6b8c; --none-soft: #dbe6ec;
+    --quarantine-color: #a5701d; --quarantine-soft: #f2e6d4;
+    --reject-color: #9e3b3b; --reject-soft: #f2dcdc;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, "Hiragino Sans", "Yu Gothic Medium", sans-serif;
+    line-height: 1.75; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 40px 20px 80px; }
+  .eyebrow {
+    font-size: 11.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--accent); margin: 0 0 8px;
+  }
+  h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.01em; margin: 0 0 10px; text-wrap: balance; }
+  .lede { color: var(--text-muted); font-size: 15px; margin: 0 0 32px; }
+  section { margin-bottom: 32px; }
+  h2 {
+    font-size: 18px; font-weight: 800; margin: 0 0 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  h2 .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff;
+    font-size: 12px; font-weight: 800; flex-shrink: 0;
+  }
+  p { font-size: 14.5px; margin: 0 0 12px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px 22px; box-shadow: var(--shadow);
+  }
+
+  /* SPF -> DKIM -> DMARC flow */
+  .flow { display: flex; align-items: stretch; gap: 8px; margin-bottom: 8px; }
+  .flow-step {
+    flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 12px; text-align: center; box-shadow: var(--shadow);
+  }
+  .flow-step .label { font-size: 12px; font-weight: 800; color: var(--accent-strong); margin-bottom: 4px; }
+  .flow-step .desc { font-size: 11.5px; color: var(--text-muted); line-height: 1.5; }
+  .flow-arrow { display: flex; align-items: center; color: var(--text-faint); font-size: 16px; flex-shrink: 0; }
+
+  /* Mode cards */
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .mode-card {
+    border-radius: 10px; padding: 14px; border: 2px solid transparent;
+    box-shadow: var(--shadow);
+  }
+  .mode-card.none { background: var(--none-soft); border-color: var(--none-color); }
+  .mode-card.quarantine { background: var(--quarantine-soft); }
+  .mode-card.reject { background: var(--reject-soft); }
+  .mode-card .tag {
+    font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .mode-card.none .tag { color: var(--none-color); }
+  .mode-card.quarantine .tag { color: var(--quarantine-color); }
+  .mode-card.reject .tag { color: var(--reject-color); }
+  .mode-card .title { font-size: 14px; font-weight: 800; margin-bottom: 4px; }
+  .mode-card .body { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+  .mode-card .pick {
+    display: inline-block; margin-top: 8px; font-size: 10.5px; font-weight: 800;
+    background: var(--none-color); color: #fff; padding: 2px 8px; border-radius: 999px;
+  }
+
+  .checklist { list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    display: flex; gap: 10px; align-items: flex-start; font-size: 14px; margin-bottom: 10px;
+    padding-bottom: 10px; border-bottom: 1px dashed var(--border);
+  }
+  .checklist li:last-child { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+  .checklist .mark {
+    flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-soft);
+    color: var(--accent-strong); display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800; margin-top: 1px;
+  }
+
+  .update-banner {
+    background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 10px;
+    padding: 16px 20px;
+  }
+  .update-banner .title { font-size: 13.5px; font-weight: 800; color: var(--accent-strong); margin-bottom: 8px; }
+  .update-banner ul { margin: 0; padding-left: 18px; font-size: 13px; }
+  .update-banner li { margin-bottom: 6px; }
+
+  .qa-item {
+    border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px;
+    background: var(--surface); box-shadow: var(--shadow);
+  }
+  .qa-item .q { font-size: 13.5px; font-weight: 800; margin-bottom: 6px; display: flex; gap: 8px; }
+  .qa-item .q::before { content: "Q"; color: var(--accent); flex-shrink: 0; }
+  .qa-item .a { font-size: 13.5px; color: var(--text-muted); display: flex; gap: 8px; margin: 0; }
+  .qa-item .a::before { content: "A"; color: var(--text-faint); font-weight: 800; flex-shrink: 0; }
+
+  .template-box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px 20px; box-shadow: var(--shadow);
+  }
+  .template-text {
+    font-size: 13.5px; line-height: 1.8; white-space: pre-wrap; margin: 0 0 14px;
+    background: var(--accent-soft); padding: 14px 16px; border-radius: 8px; color: var(--text);
+  }
+  .copy-btn {
+    font: inherit; font-size: 13px; font-weight: 700; padding: 9px 16px; border-radius: 8px;
+    border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer;
+  }
+  .copy-hint { font-size: 11.5px; color: var(--text-muted); margin-left: 10px; }
+
+  .footer-note {
+    font-size: 12px; color: var(--text-faint); border-top: 1px solid var(--border);
+    padding-top: 16px; line-height: 1.7;
+  }
+
+  @media (max-width: 480px) {
+    .modes { grid-template-columns: 1fr; }
+    .flow { flex-direction: column; }
+    .flow-arrow { justify-content: center; transform: rotate(90deg); }
+  }
+</style>
+
+<div class="wrap">
+  <p class="eyebrow">telewor.com への追加提案</p>
+  <h1>DMARCって何？</h1>
+  <p class="lede">迷惑メール判定を避けるために追加したい設定について、仕組み・安全性・会社への伝え方をまとめました。</p>
+
+  <section>
+    <h2><span class="num">1</span>仕組み：3段階のチェック</h2>
+    <div class="card">
+      <p>メールが届くと、受信側（Gmail等）は3つのチェックを順番にかけます。DMARCは最後の「最終判定役」です。</p>
+      <div class="flow">
+        <div class="flow-step">
+          <div class="label">SPF</div>
+          <div class="desc">送信元サーバーが<br>正しいか照合</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="label">DKIM</div>
+          <div class="desc">メールの中身が<br>改ざんされていないか</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="label">DMARC</div>
+          <div class="desc">表示上の送信者と<br>一致しているか最終確認</div>
+        </div>
+      </div>
+      <p style="margin-top:14px; margin-bottom:0;">telewor.comはSPFとDKIMまでは設定済み。最後のDMARCだけが無い状態です。</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span>3つのモード</h2>
+    <div class="modes">
+      <div class="mode-card none">
+        <div class="tag">p=none</div>
+        <div class="title">様子見だけ</div>
+        <div class="body">記録するだけ。メールの配送は一切変わらない</div>
+        <span class="pick">今回はコレ</span>
+      </div>
+      <div class="mode-card quarantine">
+        <div class="tag">p=quarantine</div>
+        <div class="title">迷惑メールへ</div>
+        <div class="body">怪しいメールを迷惑メールフォルダに振り分ける</div>
+      </div>
+      <div class="mode-card reject">
+        <div class="tag">p=reject</div>
+        <div class="title">配送を拒否</div>
+        <div class="body">怪しいメールをそもそも届けない</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span>安全性</h2>
+    <div class="card">
+      <ul class="checklist">
+        <li><span class="mark">✓</span><span>p=noneはDNSにTXTレコードを1行足すだけ。既存のメール送受信には一切影響しない</span></li>
+        <li><span class="mark">✓</span><span>ブロックや振り分けを変えるのはquarantine/rejectに切り替えた時だけ（今回はそこまでやらない）</span></li>
+        <li><span class="mark">✓</span><span>元に戻すのも、追加したレコードを削除するだけ。数分で完了</span></li>
+        <li><span class="mark">✓</span><span>リスクが出るのは将来quarantine/rejectへ引き上げる段階。その時は事前に送信元を全部洗い出してから慎重に進める</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">4</span>2026年の状況</h2>
+    <div class="update-banner">
+      <div class="title">今、これが必要になっている理由</div>
+      <ul>
+        <li>Googleは2025年11月から、認証要件を満たさない大量送信メールを拒否する運用に完全移行済み</li>
+        <li>2026年5月、DMARCの技術規格が正式に更新（RFC7489→RFC9989ほか）。基本の書き方(v=DMARC1)は変わらず後方互換あり</li>
+        <li>SPF・DKIMだけでは今後ますます不十分になっていく方向</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">5</span>よくある質問</h2>
+    <div class="qa-item">
+      <p class="q">本当に安全なの？</p>
+      <p class="a">p=noneは記録（監視）するだけの設定で、メールの送受信そのものには一切影響しません。</p>
+    </div>
+    <div class="qa-item">
+      <p class="q">他のメール（請求書・顧客対応等）に影響しない？</p>
+      <p class="a">ブロックや振り分けを変えるモードではないので、既存メールの届き方は変わりません。</p>
+    </div>
+    <div class="qa-item">
+      <p class="q">元に戻せる？</p>
+      <p class="a">追加したDNSレコードを削除するだけで、即座に元の状態に戻せます。</p>
+    </div>
+    <div class="qa-item">
+      <p class="q">なぜ今必要なの？</p>
+      <p class="a">Gmailなど大手が迷惑メール判定を年々厳しくしており、SPF・DKIMだけでは足りなくなってきているためです。</p>
+    </div>
+    <div class="qa-item">
+      <p class="q">作業量は？</p>
+      <p class="a">DNS管理画面でTXTレコードを1行追加するだけ、5分程度で終わります。</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">6</span>相談用テンプレート</h2>
+    <div class="template-box">
+      <p class="template-text" id="template-text">お世話になっております。営業メールの自動配信を行っている件で、迷惑メール判定を避けるため、telewor.comにDMARCという設定を追加したいと考えています。SPF・DKIMはすでに設定済みで、DMARCのみ未設定の状態です。今回追加したいのは「監視モードのみ」（p=none）で、メールの送受信を止めたりブロックしたりする設定ではないため、既存のメール運用への影響はありません。作業はDNSにTXTレコードを1行追加するだけです。お手すきの際にご対応いただけますでしょうか。設定内容（レコードの中身）はこちらで用意しております。</p>
+      <button class="copy-btn" id="copy-btn" onclick="copyTemplate()">この文面をコピー</button>
+      <span class="copy-hint" id="copy-hint"></span>
+    </div>
+  </section>
+
+  <p class="footer-note">telewor.comはホリエモンAI学校株式会社のドメインのため、実際の設定変更は権限を持つ担当者に確認・依頼してから進めてください。</p>
+</div>
+
+<script>
+  function copyTemplate() {
+    const text = document.getElementById('template-text').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      const hint = document.getElementById('copy-hint');
+      hint.textContent = 'コピーしました';
+      setTimeout(() => { hint.textContent = ''; }, 2000);
+    });
+  }
+</script>
